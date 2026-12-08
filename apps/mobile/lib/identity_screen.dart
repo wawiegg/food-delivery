@@ -567,7 +567,11 @@ class _IdentityScreenState extends State<IdentityScreen>
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 12),
-        Text('Welcome, ${user['name']}'),
+        Text(
+          role == 'CUSTOMER' && user['name'] == 'waweigg Demo customer'
+              ? 'Welcome back'
+              : 'Welcome, ${user['name']}',
+        ),
       ],
       if (role == 'CUSTOMER' && widget.onBrowse != null)
         FilledButton(
@@ -664,7 +668,7 @@ class _IdentityScreenState extends State<IdentityScreen>
               builder: (_) => OrderHistory(api: widget.api),
             ),
           ),
-          child: const Text('My test orders'),
+          child: const Text('My orders'),
         ),
       OutlinedButton(
         onPressed: busy ? null : () => run(refresh),

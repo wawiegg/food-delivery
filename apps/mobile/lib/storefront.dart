@@ -4,7 +4,6 @@ import 'location_picker.dart';
 import 'payment_screen.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'api_client.dart';
 import 'brand.dart';
 import 'identity_screen.dart';
@@ -130,7 +129,10 @@ class _StorefrontState extends State<Storefront> {
         builder: (_) => MenuScreen(
           api: widget.api,
           restaurantId: restaurant['id'] as String,
-          restaurantName: restaurant['name'] as String,
+          restaurantName: restaurantDisplayName(
+            restaurant['id'] as String,
+            restaurant['name'] as String,
+          ),
           shopping: shopping,
         ),
       ),
@@ -398,6 +400,11 @@ class RestaurantTile extends StatelessWidget {
     final theme = Theme.of(context);
     final id = restaurant['id'] as String;
     final local = id.startsWith('mlp-demo-');
+    final name = restaurantDisplayName(id, restaurant['name'] as String);
+    final address = restaurantDisplayAddress(
+      id,
+      restaurant['address'] as String,
+    );
     final distance = restaurant['distanceMetres'];
     final distanceLabel = distance is num && distance.isFinite && distance >= 0
         ? distance < 1000
@@ -466,15 +473,10 @@ class RestaurantTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      restaurant['name'] as String,
-                      style: theme.textTheme.titleLarge,
-                    ),
+                    Text(name, style: theme.textTheme.titleLarge),
                     const SizedBox(height: 6),
                     Text(
-                      local
-                          ? 'Kerala cuisine · Malappuram · Sample restaurant'
-                          : restaurant['address'] as String,
+                      local ? 'Kerala cuisine · Malappuram' : address,
                       style: theme.textTheme.bodyMedium,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -520,12 +522,9 @@ class RestaurantTile extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    restaurant['name'] as String,
-                                    style: theme.textTheme.titleLarge,
-                                  ),
+                                  Text(name, style: theme.textTheme.titleLarge),
                                   const SizedBox(height: 16),
-                                  Text(restaurant['address'] as String),
+                                  Text(address),
                                   if (restaurant['latitude'] is num &&
                                       restaurant['longitude'] is num) ...[
                                     const SizedBox(height: 12),
@@ -635,20 +634,6 @@ class _DeliveryFormState extends State<DeliveryForm> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
-            if (kDebugMode) ...[
-              OutlinedButton.icon(
-                icon: const Icon(Icons.location_city_outlined),
-                label: const Text('Use Malappuram demo address'),
-                onPressed: () => Navigator.pop(context, <String, dynamic>{
-                  'street': 'Demo home, Malappuram, Kerala',
-                  'latitude': 11.074,
-                  'longitude': 76.0745,
-                  'phone': '0000000000',
-                  'instructions': 'Local test only — do not deliver',
-                }),
-              ),
-              const SizedBox(height: 16),
-            ],
             field('street', 'Building, street and area'),
             field('phone', 'Contact number', max: 32),
             const Text(
@@ -703,7 +688,7 @@ class BasketScreen extends StatelessWidget {
               icon: Icons.shopping_bag_outlined,
               title: 'Something delicious is missing',
               message:
-                  'Explore a restaurant’s menu and add a few favourites to your draft basket.',
+                  'Explore a restaurant’s menu and add a few favourites to your basket.',
               action: FilledButton(
                 onPressed: onExplore ?? () => Navigator.pop(context),
                 child: const Text('Explore restaurants'),
@@ -857,7 +842,7 @@ class OrderReview extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const StatusPill('Preview · no order will be placed'),
+        const StatusPill('Ordering unavailable'),
         const SizedBox(height: 24),
         Text(
           'Almost at the table.',
@@ -865,7 +850,7 @@ class OrderReview extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         const Text(
-          'This is a preview of your basket. Checkout and live delivery tracking are coming in a later update.',
+          'This basket cannot be checked out. Choose a restaurant from Explore to continue.',
         ),
         const SizedBox(height: 24),
         Card(
@@ -907,7 +892,7 @@ class OrderReview extends StatelessWidget {
         const SizedBox(height: 20),
         const FilledButton(
           onPressed: null,
-          child: Text('Ordering not available yet'),
+          child: Text('Ordering unavailable'),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -1062,7 +1047,7 @@ class _QuoteReviewState extends State<QuoteReview> {
     if (confirmed != null) {
       final details = confirmed['quote'];
       return AppScaffold(
-        appBar: AppBar(title: const Text('Test order placed')),
+        appBar: AppBar(title: const Text('Order placed')),
         body: ListView(
           padding: AppBrand.pageInsets(context),
           children: [
@@ -1081,8 +1066,8 @@ class _QuoteReviewState extends State<QuoteReview> {
             const SizedBox(height: 12),
             Text(
               confirmed['payment_state'] == 'PAID'
-                  ? 'Paid with test funds.'
-                  : 'Unpaid test order.',
+                  ? 'Payment confirmed (simulated).'
+                  : 'Payment pending.',
             ),
             if (confirmed['payment_state'] != 'PAID')
               FilledButton(
@@ -1100,7 +1085,7 @@ class _QuoteReviewState extends State<QuoteReview> {
                     setState(() => confirmed['payment_state'] = 'PAID');
                   }
                 },
-                child: const Text('Make test payment'),
+                child: const Text('Continue to payment'),
               ),
             const SizedBox(height: 12),
             FilledButton(
@@ -1164,15 +1149,13 @@ class _QuoteReviewState extends State<QuoteReview> {
             amount('Total', q['totalMinor'] as int, total: true),
             const SizedBox(height: 12),
             const Text(
-              'Local test only. Use simulated payment; an approved test driver can receive an offer after the restaurant marks the order ready.',
+              'Your order will be sent to the restaurant after payment is confirmed.',
             ),
             const SizedBox(height: 16),
             FilledButton(
               onPressed: busy ? null : place,
               child: Text(
-                widget.api.signedIn
-                    ? 'Place test order'
-                    : 'Create account to order',
+                widget.api.signedIn ? 'Place order' : 'Create account to order',
               ),
             ),
           ],

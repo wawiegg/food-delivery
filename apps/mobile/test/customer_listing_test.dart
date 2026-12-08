@@ -5,6 +5,7 @@ import 'package:food_delivery/brand.dart';
 import 'package:food_delivery/customer_header.dart';
 import 'package:food_delivery/storefront.dart';
 import 'location_test.dart' show CoverageApi;
+import 'support/customer_forms.dart';
 
 Future<void> reveal(WidgetTester tester, Finder finder) async {
   final scrollable = find
@@ -52,7 +53,7 @@ void main() {
                       padding: const EdgeInsets.all(20),
                       children: [
                         CustomerHeader(
-                          location: 'Malappuram demo area',
+                          location: 'Malappuram, Kerala',
                           onLocation: () {},
                           onAccount: () => accountOpened = true,
                         ),
@@ -133,8 +134,7 @@ void main() {
         expect(api.calls, isEmpty);
         await tester.tap(find.text('Delivering to'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Use Malappuram demo location'));
-        await tester.pumpAndSettle();
+        await enterCustomerLocation(tester);
         expect(api.calls.single['latitude'], 11.074);
         await reveal(tester, find.text('Nearby kitchen'));
         expect(find.text('Currently closed'), findsOneWidget);

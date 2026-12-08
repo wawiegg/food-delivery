@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_delivery/api_client.dart';
 import 'package:food_delivery/storefront.dart';
+import 'support/customer_forms.dart';
 
 class CoverageApi extends ApiClient {
   final calls = <Map<String, dynamic>>[];
@@ -44,8 +45,7 @@ class CoverageApi extends ApiClient {
 Future<void> demo(WidgetTester tester) async {
   await tester.tap(find.text('Select location'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Use Malappuram demo location'));
-  await tester.pumpAndSettle();
+  await enterCustomerLocation(tester);
 }
 
 Future<void> outside(WidgetTester tester) async {
@@ -70,8 +70,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Select location'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Use Malappuram demo location'));
-      await tester.pump(const Duration(milliseconds: 400));
+      await enterCustomerLocation(tester, settle: false);
       api.pending = null;
       await tester.tap(find.text('Delivering to'));
       await tester.pump(const Duration(milliseconds: 400));

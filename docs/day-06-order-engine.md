@@ -1,6 +1,6 @@
 # Day 6 — Local test checkout
 
-The Android basket submits a customer-owned order through the gateway to the orders service. Identity verifies the bearer token. The restaurant service rechecks availability, currency, delivery coverage and prices. Any difference from the reviewed quote requires a new review. The order database stores the original line names, prices, quantities, charges, currency and address. Customers can see previous order references, states and totals in Account → My test orders after signing in.
+The Android basket submits a customer-owned order through the gateway to the orders service. Identity verifies the bearer token. The restaurant service rechecks availability, currency, delivery coverage and prices. Any difference from the reviewed quote requires a new review. The order database stores the original line names, prices, quantities, charges, currency and address. Customers can see previous order references, states and totals in Account → My orders after signing in.
 
 POST /orders accepts a checkout key, restaurantId, basket and reviewed quote. Retries with identical content return the original order. Different content for the same customer and key returns 409. A customer-scoped database uniqueness constraint and transaction lock protect concurrent submissions. The order, initial event and outbox entry commit together. The order UUID is the receipt reference. GET /orders and GET /orders/:id return only the caller's orders.
 

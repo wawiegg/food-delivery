@@ -22,7 +22,7 @@ class _OrderHistoryState extends State<OrderHistory> {
 
   @override
   Widget build(BuildContext context) => AppScaffold(
-    appBar: AppBar(title: const Text('My test orders')),
+    appBar: AppBar(title: const Text('My orders')),
     body: FutureBuilder<dynamic>(
       future: orders,
       builder: (context, snapshot) {
@@ -40,7 +40,7 @@ class _OrderHistoryState extends State<OrderHistory> {
         }
         final rows = snapshot.data as List;
         if (rows.isEmpty) {
-          return const Center(child: Text('No test orders yet'));
+          return const Center(child: Text('No orders yet'));
         }
         return ListView(
           children: [
@@ -81,7 +81,7 @@ class _OrderHistoryState extends State<OrderHistory> {
                           );
                         }
                       },
-                title: Text('Test order ${row['id'].substring(0, 8)}'),
+                title: Text('Order ${row['id'].substring(0, 8)}'),
                 subtitle: Text(
                   '${row['order_state']} · ${row['payment_state']} · ${row['delivery_state'] ?? 'UNASSIGNED'}\n${row['dispatch_state'] == 'NEEDS_ATTENTION'
                       ? 'Driver delayed. Please contact restaurant support to agree a wait or request cancellation/refund review.'

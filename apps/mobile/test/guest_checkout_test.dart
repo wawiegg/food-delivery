@@ -4,6 +4,7 @@ import 'package:food_delivery/api_client.dart';
 import 'package:food_delivery/main.dart';
 import 'package:food_delivery/storefront.dart';
 import 'package:food_delivery/shopping_state.dart';
+import 'support/customer_forms.dart';
 
 class RequoteApi extends GuestCheckoutApi {
   @override
@@ -153,7 +154,7 @@ Future<void> guestBasket(WidgetTester tester, GuestCheckoutApi api) async {
   await tester.pumpAndSettle();
   expect(find.text('Explore'), findsOneWidget);
   await tapLabel(tester, 'Select location');
-  await tapLabel(tester, 'Use Malappuram demo location');
+  await enterCustomerLocation(tester);
   await tapLabel(tester, 'View location');
   expect(
     find.descendant(
@@ -170,7 +171,7 @@ Future<void> guestBasket(WidgetTester tester, GuestCheckoutApi api) async {
   await tester.pumpAndSettle();
   await tapLabel(tester, 'Basket');
   await tapLabel(tester, 'Delivery address');
-  await tapLabel(tester, 'Use Malappuram demo address');
+  await enterCustomerAddress(tester);
   expect(api.authenticated, isFalse);
   expect(api.quotes, 0);
   expect(api.orders, 0);
@@ -202,12 +203,12 @@ void main() {
       await createAccount(tester);
       expect(find.text('Order review'), findsOneWidget);
       expect(find.text('INR 210.00'), findsOneWidget);
-      expect(find.text('Demo home, Malappuram, Kerala'), findsOneWidget);
+      expect(find.text('Home, Malappuram, Kerala'), findsOneWidget);
       expect(api.quotes, 1);
       expect(api.orders, 0);
-      await tapLabel(tester, 'Place test order');
+      await tapLabel(tester, 'Place order');
       expect(api.orders, 1);
-      expect(find.text('Test order placed'), findsOneWidget);
+      expect(find.text('Order placed'), findsOneWidget);
     },
   );
 
@@ -220,7 +221,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Biriyani'), findsOneWidget);
-    expect(find.text('Demo home, Malappuram, Kerala'), findsOneWidget);
+    expect(find.text('Home, Malappuram, Kerala'), findsOneWidget);
     expect(api.quotes, 0);
     expect(api.orders, 0);
     await tapLabel(tester, 'Continue to order');
@@ -293,7 +294,7 @@ void main() {
       expect(cart.authenticatingCheckout, isFalse);
       await tester.pageBack();
       await tester.pumpAndSettle();
-    expect(find.text('Review basket'), findsOneWidget);
+      expect(find.text('Review basket'), findsOneWidget);
       await tapLabel(tester, 'Account');
       await tapLabel(tester, 'Sign out');
       expect(cart.delivery, isEmpty);
@@ -322,7 +323,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('Biriyani'), findsOneWidget);
-      expect(find.text('Demo home, Malappuram, Kerala'), findsOneWidget);
+      expect(find.text('Home, Malappuram, Kerala'), findsOneWidget);
       expect(api.quotes, 0);
       expect(api.orders, 0);
     });

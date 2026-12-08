@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'brand.dart';
@@ -137,15 +136,6 @@ class _LocationPickerState extends State<LocationPicker> {
               const SizedBox(height: 12),
               if (busy) const LinearProgressIndicator(),
               if (error != null) Text(error!),
-            ],
-            if (kDebugMode) ...[
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: busy
-                    ? null
-                    : () => choose(11.074, 76.0745, 'Malappuram demo area'),
-                child: const Text('Use Malappuram demo location'),
-              ),
             ],
             const SizedBox(height: 24),
             const Text('Or select a location manually'),

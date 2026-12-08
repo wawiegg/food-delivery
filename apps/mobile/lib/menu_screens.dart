@@ -255,7 +255,7 @@ class _MenuScreenState extends State<MenuScreen> {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${item['name']} added to your draft basket'),
+          content: Text('${item['name']} added to your basket'),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -282,7 +282,12 @@ class _MenuScreenState extends State<MenuScreen> {
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 12),
-                Text(item['description'] as String),
+                Text(
+                  menuItemDescription(
+                    widget.restaurantId,
+                    item['description'] as String,
+                  ),
+                ),
                 const SizedBox(height: 20),
                 Text(
                   '${item['currency']} ${priceText(item['priceMinor'] as int)}',
@@ -294,7 +299,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     Navigator.pop(context);
                     addToBasket(item);
                   },
-                  child: const Text('Add to draft basket'),
+                  child: const Text('Add to basket'),
                 ),
               ],
             ),
@@ -510,7 +515,10 @@ class _MenuScreenState extends State<MenuScreen> {
                                           ),
                                           const SizedBox(height: 7),
                                           Text(
-                                            item['description'] as String,
+                                            menuItemDescription(
+                                              widget.restaurantId,
+                                              item['description'] as String,
+                                            ),
                                             maxLines: 3,
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
@@ -621,7 +629,7 @@ class _MenuScreenState extends State<MenuScreen> {
               const SizedBox(height: 24),
               Text(
                 widget.previewMenu == null
-                    ? 'Local test orders with simulated payment. No real charges.'
+                    ? 'Prices and delivery availability are confirmed at checkout.'
                     : 'Offline menu preview.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 12),

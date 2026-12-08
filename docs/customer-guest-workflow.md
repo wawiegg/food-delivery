@@ -9,7 +9,9 @@ The customer listing follows the supplied visual reference with the **waweigg** 
 3. Build a draft basket and enter a delivery address locally.
 4. Tap **Continue to order**. New customers see the account creation form first. Existing customers choose **Already have an account? Sign in**.
 5. After successful customer authentication, return to the same basket/address and fetch a fresh server quote for the order review.
-6. Confirm **Place test order** separately. Authentication never places an order automatically. Payments and delivery settings remain the existing local test setup.
+6. Confirm **Place order** separately. Authentication never places an order automatically. Payments and delivery settings remain the existing local setup, and the payment screen explicitly identifies simulated transactions.
+
+Customer screens use ordinary ordering labels such as **My orders**, **Place order** and **Continue to payment**. There are no demo location/address autofill buttons or payment result selectors. Customers choose a location and enter their delivery details themselves. This changes presentation only: sample business records, account credentials and service rules remain unchanged.
 
 The catalog currently contains the approved food outlets and fictional Malappuram fixtures. Listings and location details come from the existing restaurant microservice's public catalog. Authentication and orders still use their separate services; no new hosted dependency is required.
 

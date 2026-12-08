@@ -4,7 +4,7 @@ The order microservice owns ASSIGNED → PICKED_UP → DELIVERED, PIN verificati
 
 ## Customer and driver
 
-Only the assigned, approved driver can open delivery details, confirm actual pickup from a READY restaurant, report an issue or submit the customer's six-digit PIN. The driver receives the address/contact only for the active assignment; no PIN or PIN derivation material is returned. The customer opens My test orders → paid order to view the timeline, PIN and last observed driver coordinates. Share the PIN only at handover.
+Only the assigned, approved driver can open delivery details, confirm actual pickup from a READY restaurant, report an issue or submit the customer's six-digit PIN. The driver receives the address/contact only for the active assignment; no PIN or PIN derivation material is returned. The customer opens My orders → paid order to view the timeline, PIN and last observed driver coordinates. Share the PIN only at handover.
 
 PINs derive from a cryptographically random per-order nonce using HMAC-SHA256 and a separate stable DELIVERY_PIN_KEY secret. No raw PIN is stored or logged. Preserve this secret until active orders finish. Five wrong attempts lock confirmation for 15 minutes. Failed attempts persist transactionally; concurrent attempts cannot bypass the limit. Repeated successful actions do not duplicate lifecycle events. Admin exceptions require a documented verification reason and record the administrator identity.
 

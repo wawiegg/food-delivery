@@ -1,5 +1,23 @@
 import 'package:flutter/material.dart';
 
+// Keep fixture annotations out of customer-facing names without changing records.
+String restaurantDisplayName(String id, String name) =>
+    id.startsWith('mlp-demo-')
+    ? name.replaceFirst(RegExp(r'\s+\(Demo\)$'), '')
+    : name;
+
+String restaurantDisplayAddress(String id, String address) =>
+    id.startsWith('mlp-demo-') &&
+        address ==
+            'Sample pickup, Malappuram, Kerala — fictional test restaurant'
+    ? 'Malappuram, Kerala'
+    : address;
+
+String menuItemDescription(String id, String description) =>
+    id.startsWith('mlp-demo-')
+    ? description.replaceFirst(RegExp(r' Sample menu and test price\.$'), '')
+    : description;
+
 /// Artwork for the fictional local listing. Uploaded merchant photos take precedence.
 class RestaurantCover extends StatelessWidget {
   const RestaurantCover({

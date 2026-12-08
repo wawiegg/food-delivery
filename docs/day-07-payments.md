@@ -1,6 +1,6 @@
 # Day 7 — Test payments
 
-The Pixel 8 uses the local-test provider. It accepts synthetic approval, decline and abandonment tokens. Use Make test payment on an order receipt, or select an unpaid order in Account → My test orders. Only a successful provider capture marks the order PAID. Fulfillment remains unassigned.
+The Pixel 8 uses the local-test provider. It accepts synthetic approval, decline and abandonment tokens. Use Continue to payment on an order receipt, or select an unpaid order in Account → My orders. Only a successful provider capture marks the order PAID. Fulfillment remains unassigned.
 
 The payments microservice owns its PostgreSQL database, attempt references, webhook event IDs and reconciliation timestamps. Orders owns its own database and locks an order against cancellation while payment is reserved. Prices and currency come from the authenticated customer order. A partial unique index prevents multiple open attempts. Settlement checks the attempt, amount, currency and customer, updates the order and appends the event in one transaction. Each remote checkpoint can be retried. Keep the database volumes and secrets when restarting.
 
