@@ -7,6 +7,17 @@ import 'package:food_delivery/storefront.dart';
 import 'location_test.dart' show CoverageApi;
 import 'support/customer_forms.dart';
 
+class GridCoverageApi extends CoverageApi {
+  @override
+  Map<String, dynamic> result(bool nearby) => {
+    'restaurants': [
+      for (final name in ['Malabar Kitchen', 'Coconut & Curry', 'Chaya Corner'])
+        {'id': name, 'name': name, 'address': 'Malappuram', 'isOpen': true},
+    ],
+    'hasMore': false,
+  };
+}
+
 Future<void> reveal(WidgetTester tester, Finder finder) async {
   final scrollable = find
       .descendant(
@@ -21,6 +32,52 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  for (final (width, scale, columns) in [(390.0, 1.0, 3), (320.0, 2.0, 2)]) {
+    testWidgets(
+      'restaurant grid uses $columns columns at $width and text scale $scale',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 1000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppBrand.theme,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            home: Storefront(api: GridCoverageApi()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Delivering to'));
+        await tester.pumpAndSettle();
+        await enterCustomerLocation(tester);
+        final tiles = find.byType(RestaurantTile);
+        await reveal(tester, find.text('Malabar Kitchen'));
+        expect(tiles, findsNWidgets(3));
+        expect(
+          tester.getTopLeft(tiles.at(0)).dy,
+          tester.getTopLeft(tiles.at(1)).dy,
+        );
+        if (columns == 3) {
+          expect(
+            tester.getTopLeft(tiles.at(0)).dy,
+            tester.getTopLeft(tiles.at(2)).dy,
+          );
+        } else {
+          expect(
+            tester.getTopLeft(tiles.at(2)).dy,
+            greaterThan(tester.getTopLeft(tiles.at(0)).dy),
+          );
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
   for (final (width, scale, dark) in [
     (360.0, 1.0, false),
     (360.0, 1.0, true),
@@ -88,21 +145,38 @@ void main() {
             ),
             findsNothing,
           );
-          await reveal(tester, find.byTooltip('Save restaurant'));
-          await tester.tap(find.byTooltip('Save restaurant'));
+          await reveal(tester, find.text('Details'));
+          await tester.tap(find.text('Details'));
+          await tester.pumpAndSettle();
+          expect(find.text('850 m away'), findsOneWidget);
+          await tester.ensureVisible(
+            find.widgetWithText(OutlinedButton, 'Save restaurant'),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.widgetWithText(OutlinedButton, 'Save restaurant'),
+          );
           await tester.pumpAndSettle();
           expect(saved, isTrue);
-          expect(find.byTooltip('Unsave restaurant'), findsOneWidget);
-          await reveal(tester, find.text('View menu'));
+          await reveal(tester, find.text('Details'));
+          await tester.tap(find.text('Details'));
+          await tester.pumpAndSettle();
+          expect(find.text('Unsave restaurant'), findsOneWidget);
           expect(find.text('850 m away'), findsOneWidget);
           expect(tester.takeException(), isNull);
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
           await expectLater(tester, meetsGuideline(textContrastGuideline));
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await tester.ensureVisible(find.text('View menu'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('View menu'));
           await tester.pumpAndSettle();
           expect(menuOpened, 1);
-          await reveal(tester, find.text('View location'));
+          await reveal(tester, find.text('Details'));
+          await tester.tap(find.text('Details'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('View location'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('View location'));
           await tester.pumpAndSettle();
           expect(find.text('Fictional pickup, Malappuram'), findsOneWidget);

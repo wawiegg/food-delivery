@@ -4,12 +4,19 @@ import sharp from 'sharp';
 
 export const MAX_PHOTO_BYTES=5*1024*1024;
 export async function normalizePhoto(input:unknown):Promise<Buffer>{
+  return normalizeImage(input,false);
+}
+export async function normalizeLogo(input:unknown):Promise<Buffer>{
+  return normalizeImage(input,true);
+}
+async function normalizeImage(input:unknown,logo:boolean):Promise<Buffer>{
   if(!Buffer.isBuffer(input)||!input.length||input.length>MAX_PHOTO_BYTES)throw new BadRequestException('Photo must be at most 5 MiB');
   try{
     const image=sharp(input,{limitInputPixels:20_000_000,failOn:'warning'});
     const meta=await image.metadata();
     if(!['jpeg','png','webp'].includes(meta.format??'')||(meta.pages??1)>1)throw new Error('Unsupported image');
     // Decode and re-encode; never serve uploaded bytes, metadata or filenames.
+    if(logo)return await image.rotate().resize({width:512,height:512,fit:'inside',withoutEnlargement:true}).png({compressionLevel:9}).toBuffer();
     return await image.rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:85}).toBuffer();
   }catch{throw new BadRequestException('Use a valid, single-frame JPEG, PNG or WebP image up to 20 megapixels');}
 }
@@ -30,9 +37,9 @@ export class MenuStorage implements OnModuleDestroy {
       await client.send(new CreateBucketCommand({Bucket:bucket}));
     }
   }
-  async put(key:string,body:Buffer){
+  async put(key:string,body:Buffer,contentType='image/jpeg'){
     const {client,bucket}=this.connection();
-    try{await client.send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:'image/jpeg'}),{abortSignal:AbortSignal.timeout(15000)});}catch{throw new ServiceUnavailableException('Photo storage unavailable');}
+    try{await client.send(new PutObjectCommand({Bucket:bucket,Key:key,Body:body,ContentType:contentType}),{abortSignal:AbortSignal.timeout(15000)});}catch{throw new ServiceUnavailableException('Photo storage unavailable');}
   }
   async get(key:string){
     const {client,bucket}=this.connection();

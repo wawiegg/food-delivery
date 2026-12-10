@@ -13,7 +13,7 @@ export async function coverage(db:Database,input:unknown){
  // Filter before pagination; a distant first page must never hide nearby restaurants.
  const rows=await db.$queryRaw<any[]>`
   WITH nearby AS (
-   SELECT id,name,address,latitude,longitude,timezone,hours,active,status,"temporaryClosedUntil",
+   SELECT id,name,address,latitude,longitude,timezone,hours,active,status,"temporaryClosedUntil","logoId",
     12742000*asin(sqrt(LEAST(1.0,
      power(sin(radians(latitude-${b.latitude})/2),2)+cos(radians(latitude))*cos(radians(${b.latitude}))*power(sin(radians(longitude-${b.longitude})/2),2)
     ))) AS distance

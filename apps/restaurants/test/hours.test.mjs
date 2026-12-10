@@ -32,6 +32,8 @@ test('approval, active status and closure override hours; closure expires exactl
 });
 test('profile validation rejects escalation, invalid coordinates/timezones and overlapping hours',()=>{
   const data={name:'Fixture',address:'Test address',latitude:25,longitude:51,timezone:'UTC',active:true,hours:[]};
+  data.logoId='fixture-logo';
+  assert.throws(()=>profile({...data,logoId:undefined}));
   assert.throws(()=>profile({...data,status:'APPROVED'}));
   assert.throws(()=>profile({...data,latitude:91}));
   assert.throws(()=>profile({...data,timezone:'Invalid/Zone'}));

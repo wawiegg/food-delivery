@@ -34,7 +34,18 @@ model Restaurant {
   categories MenuCategory[]
   items MenuItem[]
   photos MenuPhoto[]
+  logoId String? @unique
+  logo RestaurantLogo? @relation(fields:[logoId],references:[id],onDelete:Restrict)
   @@index([status, active, createdAt])
+}
+model RestaurantLogo {
+  id String @id @default(uuid())
+  ownerId String
+  objectKey String @unique
+  bytes Int
+  createdAt DateTime @default(now())
+  restaurant Restaurant?
+  @@index([ownerId,createdAt])
 }
 model MenuCategory {
   id String @id @default(uuid())

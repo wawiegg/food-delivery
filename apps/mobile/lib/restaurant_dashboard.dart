@@ -5,6 +5,7 @@ import 'brand.dart';
 import 'kitchen_screen.dart';
 import 'menu_screens.dart';
 import 'restaurant_screens.dart';
+import 'restaurant_logo.dart';
 
 class RestaurantDashboard extends StatefulWidget {
   const RestaurantDashboard({
@@ -153,6 +154,23 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: 88,
+                  height: 88,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: RestaurantLogo(
+                      api: widget.api,
+                      name: restaurant['name'] as String,
+                      path: restaurant['logoUrl'] as String?,
+                      private: true,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               Text(
                 restaurant['name'] as String,
                 style: Theme.of(context).textTheme.headlineSmall,

@@ -7,9 +7,11 @@ import {availability} from './hours.js';
 import {object,profile,text,version} from './validation.js';
 import {config} from './config.js';
 import {coverage} from './coverage.js';
+import {profileView,validateLogo} from './logos.js';
 
-const publicFields={id:true,name:true,address:true,latitude:true,longitude:true,timezone:true,hours:true,active:true,status:true,temporaryClosedUntil:true} as const;
-function publicView(row:any){const status=availability(row);return {id:row.id,name:row.name,address:row.address,latitude:row.latitude,longitude:row.longitude,timezone:row.timezone,hours:row.hours,isOpen:status.eligible,availability:status.reason,orderingEnabled:false};}
+const publicFields={id:true,name:true,address:true,latitude:true,longitude:true,timezone:true,hours:true,active:true,status:true,temporaryClosedUntil:true,logoId:true} as const;
+function publicView(row:any){const status=availability(row);return {id:row.id,name:row.name,address:row.address,latitude:row.latitude,longitude:row.longitude,timezone:row.timezone,hours:row.hours,isOpen:status.eligible,availability:status.reason,orderingEnabled:false,logoUrl:row.logoId?`/catalog/restaurants/${row.id}/logo/${row.logoId}`:null};}
+async function logoTransaction<T>(action:()=>Promise<T>){try{return await action();}catch(error){if((error as {code?:string}).code==='P2002')throw new ConflictException('This logo is already in use. Upload a new logo.');throw error;}}
 function offset(raw?:string){if(raw===undefined)return 0;if(!/^\d{1,6}$/.test(raw))throw new BadRequestException('Invalid offset');return Number(raw);}
 
 @Controller()
@@ -20,39 +22,43 @@ export class RestaurantController {
   @Get('catalog/restaurants/:id')async detail(@Param('id')id:string){const row=await this.database.restaurant.findFirst({where:{id,status:'APPROVED',active:true},select:publicFields});if(!row)throw new NotFoundException();return publicView(row);}
 
   @Get('restaurant-onboarding/mine')@UseGuards(IdentityGuard)
-  async mine(@Req()request:AuthRequest){return this.database.restaurant.findMany({where:{members:{some:{userId:request.actor.id}}},orderBy:{createdAt:'desc'},take:50});}
+  async mine(@Req()request:AuthRequest){return (await this.database.restaurant.findMany({where:{members:{some:{userId:request.actor.id}}},orderBy:{createdAt:'desc'},take:50})).map(profileView);}
 
   @Post('restaurant-onboarding')@UseGuards(IdentityGuard)
   async create(@Req()request:AuthRequest,@Body()body:unknown){
     if(!['CUSTOMER','RESTAURANT'].includes(request.actor.role))throw new ForbiddenException();
     const data=profile(body);
-    return this.database.restaurant.create({data:{...data,members:{create:{userId:request.actor.id}},approvals:{create:{actorId:request.actor.id,action:'SUBMITTED',reason:'Initial application',version:1}}}});
+    return logoTransaction(()=>this.database.$transaction(async tx=>{
+      await validateLogo(tx,data.logoId!,request.actor.id);
+      return profileView(await tx.restaurant.create({data:{...data,members:{create:{userId:request.actor.id}},approvals:{create:{actorId:request.actor.id,action:'SUBMITTED',reason:'Initial application',version:1}}}}));
+    }));
   }
 
   @Get('restaurant-onboarding/:id')@UseGuards(IdentityGuard)
   async privateProfile(@Req()request:AuthRequest,@Param('id')id:string){
     const row=await this.database.restaurant.findFirst({where:{id,members:{some:{userId:request.actor.id}}},include:{approvals:{orderBy:{createdAt:'desc'},take:20}}});
-    if(!row)throw new NotFoundException();return row;
+    if(!row)throw new NotFoundException();return profileView(row);
   }
 
   @Post('restaurant-onboarding/:id/profile')@UseGuards(IdentityGuard)
   async edit(@Req()request:AuthRequest,@Param('id')id:string,@Body()body:unknown){
     const data=profile(body,true);const expected=version((body as Record<string,unknown>).version);
-    return this.database.$transaction(async tx=>{
+    return logoTransaction(()=>this.database.$transaction(async tx=>{
       const current=await tx.restaurant.findFirst({where:{id,members:{some:{userId:request.actor.id}}}});if(!current)throw new NotFoundException();
-      const identityChanged=['name','address','latitude','longitude','timezone'].some(key=>current[key as keyof typeof current]!==data[key as keyof typeof data]);
+      if(data.logoId!==undefined)await validateLogo(tx,data.logoId,request.actor.id,id);
+      const identityChanged=['name','address','latitude','longitude','timezone','logoId'].some(key=>key in data && current[key as keyof typeof current]!==data[key as keyof typeof data]);
       const status=current.status==='APPROVED'&&identityChanged?'PENDING':current.status;
       const changed=await tx.restaurant.updateMany({where:{id,version:expected},data:{...data,status,version:{increment:1}}});if(changed.count!==1)throw new ConflictException('Profile changed. Reload before saving.');
       await tx.approvalEvent.create({data:{restaurantId:id,actorId:request.actor.id,action:status!==current.status?'REVIEW_REQUIRED':'PROFILE_UPDATED',reason:status!==current.status?'Location or business identity changed':'Member edit',version:expected+1}});
-      return tx.restaurant.findUniqueOrThrow({where:{id}});
-    });
+      return profileView(await tx.restaurant.findUniqueOrThrow({where:{id}}));
+    }));
   }
 
   @Get('admin/restaurants')@UseGuards(IdentityGuard)
-  async reviewList(@Req()request:AuthRequest,@Query('offset')raw?:string){admin(request.actor);return this.database.restaurant.findMany({orderBy:[{createdAt:'desc'},{id:'asc'}],skip:offset(raw),take:50});}
+  async reviewList(@Req()request:AuthRequest,@Query('offset')raw?:string){admin(request.actor);return (await this.database.restaurant.findMany({orderBy:[{createdAt:'desc'},{id:'asc'}],skip:offset(raw),take:50})).map(profileView);}
 
   @Get('admin/restaurants/:id')@UseGuards(IdentityGuard)
-  async reviewDetail(@Req()request:AuthRequest,@Param('id')id:string){admin(request.actor);const row=await this.database.restaurant.findUnique({where:{id},include:{approvals:{orderBy:{createdAt:'desc'},take:50},members:true}});if(!row)throw new NotFoundException();return row;}
+  async reviewDetail(@Req()request:AuthRequest,@Param('id')id:string){admin(request.actor);const row=await this.database.restaurant.findUnique({where:{id},include:{approvals:{orderBy:{createdAt:'desc'},take:50},members:true}});if(!row)throw new NotFoundException();return profileView(row);}
 
   @Post('admin/restaurants/:id/decision')@UseGuards(IdentityGuard)
   async decision(@Req()request:AuthRequest,@Param('id')id:string,@Body()input:unknown){

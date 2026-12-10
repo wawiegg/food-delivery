@@ -9,6 +9,19 @@ function dialog(title,node){$('#dialog-title').textContent=title;$('#dialog-cont
 function table(headers,rows){const wrap=el('div',null,'table-wrap'),t=el('table'),head=el('tr');for(const h of headers)head.append(el('th',h));const thead=el('thead');thead.append(head);t.append(thead);const body=el('tbody');for(const row of rows){const tr=el('tr');for(const v of row){const td=el('td');td.append(v instanceof Node?v:el('span',v??'—'));tr.append(td);}body.append(tr);}t.append(body);wrap.append(t);return wrap;}
 function actions(...buttons){const d=el('div',null,'actions');d.append(...buttons);return d;}
 function label(title,sub){const d=el('div',title);if(sub)d.append(el('small',sub));return d;}
+function restaurantLabel(row){
+ const wrapper=el('div',null,'restaurant-label');
+ if(typeof row.logoUrl==='string' && /^\/restaurant-onboarding\/logos\/[a-zA-Z0-9-]+$/.test(row.logoUrl)){
+  const image=el('img',null,'restaurant-logo');image.alt=row.name+' logo';wrapper.append(image);
+  const session=token;
+  fetch(row.logoUrl,{credentials:'omit',headers:{Authorization:'Bearer '+session},signal:AbortSignal.timeout(12000)})
+   .then(async response=>{if(!response.ok)throw Error('Logo unavailable');const blob=await response.blob();
+    if(token!==session||!token||!image.isConnected)return;
+    const url=URL.createObjectURL(blob);image.onload=image.onerror=()=>URL.revokeObjectURL(url);image.src=url;
+   }).catch(()=>{image.alt='Logo unavailable';});
+ }
+ wrapper.append(label(row.name,row.address));return wrapper;
+}
 function pill(value){return el('span',value,'pill');}
 async function mutate(path,body){await api(path,body);await load();message.textContent='Saved successfully.';}
 async function load(){
@@ -73,7 +86,7 @@ async function load(){
     orders.length?admitted:el('p','No orders admitted in this window.','panel'));return;
  }
  if(section==='Restaurants'){
-  const rows=await api('/admin/restaurants');content.replaceChildren(table(['Restaurant','Status','Review'],rows.map(r=>[label(r.name,r.address),pill(r.status),actions(...['APPROVED','SUSPENDED'].map(s=>button(s==='APPROVED'?'Approve':'Suspend',async()=>{const reason=prompt('Reason for this decision');if(reason?.trim())await mutate('/admin/restaurants/'+encodeURIComponent(r.id)+'/decision',{status:s,reason:reason.trim(),version:r.version});})))])));return;
+  const rows=await api('/admin/restaurants');content.replaceChildren(table(['Restaurant','Status','Review'],rows.map(r=>[restaurantLabel(r),pill(r.status),actions(...['APPROVED','SUSPENDED'].map(s=>button(s==='APPROVED'?'Approve':'Suspend',async()=>{const reason=prompt('Reason for this decision');if(reason?.trim())await mutate('/admin/restaurants/'+encodeURIComponent(r.id)+'/decision',{status:s,reason:reason.trim(),version:r.version});})))])));return;
  }
  if(section==='Drivers'){
   const rows=await api('/driver-admin');content.replaceChildren(table(['Driver','Status','Review'],rows.map(d=>[label(d.name,d.vehicle),pill(d.status),actions(...['APPROVED','REJECTED','SUSPENDED'].map(status=>button(status,()=>mutate('/driver-admin/'+encodeURIComponent(d.user_id)+'/review',{status,version:d.version}))))])));return;

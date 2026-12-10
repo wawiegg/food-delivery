@@ -155,6 +155,7 @@ Future<void> guestBasket(WidgetTester tester, GuestCheckoutApi api) async {
   expect(find.text('Explore'), findsOneWidget);
   await tapLabel(tester, 'Select location');
   await enterCustomerLocation(tester);
+  await tapLabel(tester, 'Details');
   await tapLabel(tester, 'View location');
   expect(
     find.descendant(

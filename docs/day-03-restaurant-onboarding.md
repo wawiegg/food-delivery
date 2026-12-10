@@ -5,11 +5,25 @@ Implemented on 2026-11-04 using the requested microservice structure. Backend ch
 ## User flow
 
 1. Sign in to the restaurant app. An assigned restaurant opens its dashboard directly; an unassigned restaurant account can choose **Register a restaurant**.
-2. Choose **Register a restaurant**. Enter the business name, pickup address, latitude/longitude, restaurant timezone, opening periods, active state and any temporary closure. Coordinates and timezone must be supplied by the operator; no launch location is assumed.
+2. Choose **Register a restaurant**. Enter the business name, upload the restaurant logo, then supply the pickup address, latitude/longitude, restaurant timezone, opening periods, active state and any temporary closure. Coordinates and timezone must be supplied by the operator; no launch location is assumed. A logo is required for new applications. Uploads accept single-frame JPEG, PNG or WebP up to 5 MiB and 20 megapixels; the service removes metadata and produces a PNG up to 512 pixels while preserving transparency.
 3. Submit the application. The restaurant service creates the restaurant, the applicant's membership and a submission event atomically. Status starts as PENDING. The applicant's identity role is not changed.
 4. An admin opens **Restaurant approvals**, reviews the complete profile and pickup location, enters a reason, and approves or suspends it. Every decision creates an approval-history event.
 5. Customers open **Browse restaurants**. Only APPROVED and active restaurants appear. Temporarily closed and outside-hours restaurants remain listed as closed. Ordering stays disabled until its later-day implementation.
-6. A member may edit only their own restaurant. Changing the name, address, coordinates or timezone of an approved restaurant returns it to PENDING. A suspended restaurant stays suspended after member edits. Active-state, hours and temporary-closure changes take effect immediately.
+6. A member may edit only their own restaurant. Changing the logo, name, address, coordinates or timezone of an approved restaurant returns it to PENDING. A suspended restaurant stays suspended after member edits. Active-state, hours and temporary-closure changes take effect immediately.
+
+Partner account creation is separate from business registration: the restaurant app currently has sign-in for provisioned restaurant accounts, not public partner-account signup. Owners submit business profiles; the admin website reviews and approves them rather than creating profiles on their behalf. The API also retains its existing ability for a signed-in customer to apply without automatically granting a restaurant identity role.
+
+## Restaurant logos
+
+The additive `202612100001_restaurant_logos` migration leaves existing restaurants and their accounts unchanged. Existing profiles without an uploaded logo display initials until an owner adds a logo. New registrations require an uploaded asset belonging to the applicant. An asset cannot be claimed by another account or reused for a different restaurant. Staged uploads remain private and are attached atomically when the profile is submitted.
+
+| Route | Access |
+| --- | --- |
+| POST /restaurant-onboarding/logos | Authenticated applicant uploads binary image bytes |
+| GET /restaurant-onboarding/logos/:logoId | Uploader, restaurant member, or admin reviewing an attached logo |
+| GET /catalog/restaurants/:id/logo/:logoId | Public only while this is the approved, active restaurant's current logo |
+
+The restaurant service owns logo records and uses the existing private S3-compatible object storage. Public catalog and coverage responses expose only a gateway logo URL, never storage keys or credentials. The gateway permits 5 MiB only on the image-upload routes. Owner forms, the restaurant dashboard and admin review show private previews; customer tiles display the approved image with its original aspect ratio.
 
 ## Service ownership
 

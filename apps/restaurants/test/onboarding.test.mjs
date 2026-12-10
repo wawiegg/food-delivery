@@ -41,7 +41,8 @@ test('Day 3 integrates two services with separate SQL databases and real authent
       return {id:data.user.id,token:response.headers.get('set-auth-token')};
     };
     const alice=await account('alice'),bob=await account('bob'),admin=await account('reviewer','ADMIN');
-    const input={name:'Fixture Restaurant',address:'Test pickup address',latitude:25,longitude:51,timezone:'UTC',hours:Array.from({length:7},(_,day)=>({day,open:0,close:1440})),active:true,temporaryClosedUntil:null};
+    const logo=await db.restaurantLogo.create({data:{ownerId:alice.id,objectKey:'fixtures/onboarding-logo.png',bytes:100}});
+    const input={name:'Fixture Restaurant',address:'Test pickup address',latitude:25,longitude:51,timezone:'UTC',hours:Array.from({length:7},(_,day)=>({day,open:0,close:1440})),active:true,temporaryClosedUntil:null,logoId:logo.id};
     let record;
     const eligible=()=>call(`/internal/restaurants/${record.id}/order-eligibility`,undefined,undefined,{'x-service-token':process.env.RESTAURANT_SERVICE_TOKEN});
     await t.test('submission atomically creates local membership and remains private',async()=>{

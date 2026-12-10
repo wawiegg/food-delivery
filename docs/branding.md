@@ -2,6 +2,8 @@
 
 Use **waweigg** in lowercase text throughout the customer, restaurant and delivery apps and the admin website. Do not display the earlier blue/orange logo or a brand symbol. Functional icons, restaurant food photos and account controls remain part of the interface.
 
+Restaurant logos are separate merchant assets and are allowed: owners upload them during restaurant registration, admins review them, and approved images appear with the business names in the customer grid. This does not restore a symbol for the waweigg brand itself.
+
 The customer header uses theme-aware text. The shared startup screen animates only the name and respects reduced motion. Android's native startup has no logo; the iOS launch screen displays the name as text. Light and dark mode retain their monochrome surfaces, contrasting buttons and configurable edge glow.
 
 Android and iOS require raster launcher icons. These contain only the white **waweigg** name on black, generated from `apps/mobile/assets/branding/wordmark.svg` into `wordmark.png`. All three app editions share this text-only asset and keep their existing display names and application IDs.

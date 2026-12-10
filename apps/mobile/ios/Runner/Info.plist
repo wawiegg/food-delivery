@@ -67,7 +67,7 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 <key>NSPhotoLibraryUsageDescription</key>
-<string>Select a photo for a restaurant menu item.</string>
+<string>Choose a restaurant logo or menu photo.</string>
 <key>NSLocationWhenInUseUsageDescription</key>
 <string>Use your location to find restaurants serving your delivery address. Drivers can also share location while online to receive and fulfil deliveries.</string>
 </dict>

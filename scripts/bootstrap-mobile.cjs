@@ -24,7 +24,7 @@ let ios=fs.readFileSync(plist,'utf8');
 if(!ios.includes('NSPhotoLibraryUsageDescription')) {
  const end=ios.lastIndexOf('</dict>');
  if(end<0) throw new Error('Invalid iOS Info.plist');
- ios=ios.slice(0,end)+'<key>NSPhotoLibraryUsageDescription</key>\n<string>Select a photo for a restaurant menu item.</string>\n'+ios.slice(end);
+ ios=ios.slice(0,end)+'<key>NSPhotoLibraryUsageDescription</key>\n<string>Choose a restaurant logo or menu photo.</string>\n'+ios.slice(end);
 }
 if(!ios.includes('NSLocationWhenInUseUsageDescription')) {
  const end=ios.lastIndexOf('</dict>');

@@ -6,7 +6,8 @@ export function object(value:unknown,keys:string[]):Record<string,unknown>{
 export function text(value:unknown,label:string,max:number){if(typeof value!=='string'||!value.trim()||value.trim().length>max)throw new BadRequestException(`Invalid ${label}`);return value.trim();}
 export function version(value:unknown){if(!Number.isSafeInteger(value)||Number(value)<1)throw new BadRequestException('Valid version required');return Number(value);}
 export function profile(value:unknown,edit=false){
-  const body=object(value,['name','address','latitude','longitude','timezone','hours','active','temporaryClosedUntil',...(edit?['version']:[])]);
+  const body=object(value,['name','address','latitude','longitude','timezone','hours','active','temporaryClosedUntil','logoId',...(edit?['version']:[])]);
+  const logoId=!edit || body.logoId!==undefined?text(body.logoId,'restaurant logo',100):undefined;
   const name=text(body.name,'name',120),address=text(body.address,'address',500),timezone=text(body.timezone,'timezone',100);
   try{new Intl.DateTimeFormat('en-US',{timeZone:timezone}).format();}catch{throw new BadRequestException('Invalid IANA timezone');}
   if(typeof body.latitude!=='number'||!Number.isFinite(body.latitude)||Math.abs(body.latitude)>90||typeof body.longitude!=='number'||!Number.isFinite(body.longitude)||Math.abs(body.longitude)>180)throw new BadRequestException('Invalid coordinates');
@@ -25,5 +26,5 @@ export function profile(value:unknown,edit=false){
     if(typeof body.temporaryClosedUntil!=='string'||!/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:\d{2})$/.test(body.temporaryClosedUntil))throw new BadRequestException('Closure must be a timestamp with timezone');
     temporaryClosedUntil=new Date(body.temporaryClosedUntil);if(!Number.isFinite(temporaryClosedUntil.getTime()))throw new BadRequestException('Invalid closure timestamp');
   }
-  return {name,address,timezone,latitude:body.latitude,longitude:body.longitude,hours,active:body.active,temporaryClosedUntil};
+  return {name,address,timezone,latitude:body.latitude,longitude:body.longitude,hours,active:body.active,temporaryClosedUntil,...(logoId===undefined?{}:{logoId})};
 }

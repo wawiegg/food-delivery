@@ -5,6 +5,9 @@ import 'api_client.dart';
 import 'brand.dart';
 import 'partner_widgets.dart';
 import 'restaurant_cover.dart';
+import 'restaurant_logo.dart';
+import 'dart:typed_data';
+import 'package:image_picker/image_picker.dart';
 import 'menu_screens.dart';
 
 enum RestaurantView { catalog, mine, admin }
@@ -314,9 +317,15 @@ int? parseClock(String value, {bool end = false}) {
 }
 
 class RestaurantEditor extends StatefulWidget {
-  const RestaurantEditor({super.key, required this.api, this.restaurant});
+  const RestaurantEditor({
+    super.key,
+    required this.api,
+    this.restaurant,
+    this.pickLogo,
+  });
   final ApiClient api;
   final Map<String, dynamic>? restaurant;
+  final Future<Uint8List?> Function()? pickLogo;
   @override
   State<RestaurantEditor> createState() => _RestaurantEditorState();
 }
@@ -328,10 +337,14 @@ class _RestaurantEditorState extends State<RestaurantEditor> {
   bool active = true, busy = false;
   DateTime? closure;
   String? error;
+  String? logoId, logoUrl, logoError;
+  Uint8List? logoBytes;
   @override
   void initState() {
     super.initState();
     final r = widget.restaurant;
+    logoId = r?['logoId'] as String?;
+    logoUrl = r?['logoUrl'] as String?;
     name = TextEditingController(text: r?['name'] as String? ?? '');
     address = TextEditingController(text: r?['address'] as String? ?? '');
     latitude = TextEditingController(text: r?['latitude']?.toString() ?? '');
@@ -389,8 +402,67 @@ class _RestaurantEditorState extends State<RestaurantEditor> {
     }
   }
 
+  Future<void> chooseLogo() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+      logoError = null;
+    });
+    try {
+      Uint8List? bytes;
+      if (widget.pickLogo != null) {
+        bytes = await widget.pickLogo!();
+      } else {
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          requestFullMetadata: false,
+        );
+        if (file == null) return;
+        if (await file.length() > 5 * 1024 * 1024) {
+          throw const ApiException('Choose a logo smaller than 5 MiB.');
+        }
+        bytes = await file.readAsBytes();
+      }
+      if (bytes == null || !mounted) return;
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+        throw const ApiException('Choose a valid logo smaller than 5 MiB.');
+      }
+      final uploaded =
+          await widget.api.upload('/restaurant-onboarding/logos', bytes) as Map;
+      if (mounted) {
+        setState(() {
+          logoId = uploaded['id'] as String;
+          logoUrl = uploaded['logoUrl'] as String;
+          logoBytes = bytes;
+        });
+      }
+    } on ApiException catch (failure) {
+      if (mounted) {
+        if (failure.status == 401) {
+          Navigator.pop(context, true);
+        } else {
+          setState(() => logoError = failure.message);
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => logoError =
+              'Could not upload the logo. Please try another image.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> save() async {
     if (!form.currentState!.validate()) return;
+    if (logoId == null) {
+      setState(() => error = 'Upload your restaurant logo before submitting.');
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -398,6 +470,7 @@ class _RestaurantEditorState extends State<RestaurantEditor> {
     try {
       final body = <String, dynamic>{
         'name': name.text.trim(),
+        'logoId': logoId,
         'address': address.text.trim(),
         'latitude': double.parse(latitude.text),
         'longitude': double.parse(longitude.text),
@@ -491,10 +564,54 @@ class _RestaurantEditorState extends State<RestaurantEditor> {
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Text(
-              'New applications need admin approval. Changes to the business name, pickup location or timezone require another review.',
+              'New applications need admin approval. Changes to the logo, business name, pickup location or timezone require another review.',
             ),
           ),
           input(name, 'Restaurant name'),
+          Text(
+            'Restaurant logo',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 112,
+              height: 112,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: logoBytes != null
+                    ? ColoredBox(
+                        color: Colors.white,
+                        child: Image.memory(logoBytes!, fit: BoxFit.contain),
+                      )
+                    : RestaurantLogo(
+                        api: widget.api,
+                        name: name.text.isEmpty ? 'Restaurant' : name.text,
+                        path: logoUrl,
+                        private: true,
+                      ),
+              ),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: busy ? null : chooseLogo,
+            icon: const Icon(Icons.add_photo_alternate_outlined),
+            label: Text(
+              logoId == null
+                  ? 'Upload restaurant logo'
+                  : 'Change restaurant logo',
+            ),
+          ),
+          if (logoError != null)
+            Text(
+              logoError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          const Text(
+            'Required · JPEG, PNG or WebP · up to 5 MiB. Square logos work best.',
+          ),
+          const SizedBox(height: 20),
           input(address, 'Pickup address'),
           input(latitude, 'Pickup latitude', limit: 90),
           input(longitude, 'Pickup longitude', limit: 180),
@@ -721,6 +838,17 @@ class _RestaurantReviewState extends State<RestaurantReview> {
         if (busy) const LinearProgressIndicator(),
         if (error != null) Text(error!),
         if (row != null) ...[
+          SizedBox(
+            width: 100,
+            height: 100,
+            child: RestaurantLogo(
+              api: widget.api,
+              name: row!['name'] as String,
+              path: row!['logoUrl'] as String?,
+              private: true,
+            ),
+          ),
+          const SizedBox(height: 16),
           Text(
             row!['name'] as String,
             style: Theme.of(context).textTheme.headlineSmall,
